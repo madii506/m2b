@@ -27,6 +27,7 @@ Object.assign(process.env, {
   TESTNET_RPC: `${HOST}/rpc/testnet`, MAINNET_RPC: `${HOST}/rpc/mainnet`, M2B_BROWSER_RPC: '/rpc/testnet',
   M2B_BTC_API: `${HOST}/mock-mempool/api`, M2B_BROWSER_BTC: '/mock-mempool/api', ONECLICK_BASE: `${HOST}/oneclick`,
   M2B_LEDGER_DIR: process.env.M2B_LEDGER_DIR || `/tmp/m2b-dev-${PORT}`,
+  M2B_AI_GATEWAY: `${HOST}/mock-gateway/v1/chat/completions`, AI_GATEWAY_API_KEY: 'dev',
 });
 process.env.M2B_DIFFICULTY ||= '16';
 process.env.M2B_D_MIN ||= '14';
@@ -100,6 +101,7 @@ async function seed(n, h, D, addrs = ADDRS) {
 }
 
 const { default: api } = await import('../api/m2b.js');
+const { default: aiApi } = await import('../api/ai.js');
 const { runKeeper } = await import('../api/_keeper.js');
 const CSP = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).headers[0].headers[0].value
   .replace('connect-src', `connect-src ${HOST}`);
@@ -122,6 +124,11 @@ http.createServer(async (req, res) => {
     }
     if (u.pathname.startsWith('/oneclick/')) { const [c, b] = oneclick(req, body); return json(res, c, b); }
     if (u.pathname === '/api/m2b') return api(Object.assign(req, { url: req.url }), res);
+    if (u.pathname === '/api/ai') { try { req.body = JSON.parse(body || '{}'); } catch { req.body = {}; } return aiApi(req, res); }
+    if (u.pathname === '/mock-gateway/v1/chat/completions') {
+      const q = JSON.parse(body), sys = q.messages[0].content, last = q.messages[q.messages.length - 1].content, who = /You are (\w+)/.exec(sys)[1];
+      return json(res, 200, { choices: [{ message: { role: 'assistant', content: `${who} here (local test answer). You asked: "${last.slice(0, 80)}". ${/Live numbers[^.]*\.[^.]*height ([\d,]+)/.exec(sys) ? 'The tip I was given is block ' + /height ([\d,]+)/.exec(sys)[1] + '.' : ''}` } }] });
+    }
     if (u.pathname === '/dev/block') return json(res, 200, addBlock(Number(u.searchParams.get('t')) || Math.floor(Date.now() / 1000)));
     if (u.pathname === '/dev/fund') { testnet.fund(u.searchParams.get('a'), Number(u.searchParams.get('sol') || 1) * 1e9); return json(res, 200, { ok: true }); }
     if (u.pathname === '/dev/fees') { mainnet.fund(F.b58encode(keeper.publicKey), Number(u.searchParams.get('sol') || 0.5) * 1e9); return json(res, 200, { balance: mainnet.balances.get(F.b58encode(keeper.publicKey)) }); }
