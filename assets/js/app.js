@@ -25,9 +25,18 @@ function toast(text) { const t = $('#toast'); t.textContent = text; t.classList.
 async function copy(text, label) { try { await navigator.clipboard.writeText(text); toast(label || 'Copied'); } catch { toast('Copy failed'); } }
 const PAL = ['#f7931a', '#ffc46e', '#e8d9c4', '#c9771a', '#ffe3b8', '#9c5d17', '#f2b25c', '#d8c3a5', '#b86a12', '#fff1dc'];
 
+// numbers glide to their new value instead of jumping
+function count(el, to, fmt = v => num(Math.round(v))) {
+  if (!el) return;
+  const from = Number(el.dataset.v || 0); el.dataset.v = String(to);
+  if (reduced || !Number.isFinite(from) || from === to) { el.textContent = fmt(to); return; }
+  const t0 = performance.now(), d = 700;
+  const step = t => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 const S = { cfg: null, blocks: [], tip: null, round: null, d: null, board: null, me: '', mine: { proofs: 0, best: 0, roundPoints: 0 }, rounds: [], net: {} };
 const bg = startBg($('#bg'));
-const scene = startScene($('#chaincv'), { origin: () => { const r = $('.gen-t').getBoundingClientRect(), c = $('#chaincv').getBoundingClientRect(); return r.width ? { x: r.right + 22 - c.left, y: r.top + r.height / 2 - c.top } : null; } });
+const scene = startScene($('#chaincv'), { origin: () => { const r = $('#go').getBoundingClientRect(), c = $('#chaincv').getBoundingClientRect(); return r.width ? { x: r.right + 10 - c.left, y: r.top + r.height / 2 - c.top } : null; } });
 
 // ---------------------------------------------------------------- Bitcoin, read in this browser
 const btcBase = () => (S.cfg && S.cfg.btc) || 'https://mempool.space/api';
@@ -72,18 +81,12 @@ function tickClock() {
 // ---------------------------------------------------------------- the live tape (real numbers only; anything that fails is left out)
 function renderTape() {
   const n = S.net, items = [];
-  if (S.tip) items.push(`Bitcoin block <b>${num(S.tip.height)}</b> · found ${ago(S.tip.t)} ago`);
   if (n.usd) items.push(`BTC <b>$${num(n.usd)}</b>`);
   if (n.fee) items.push(`Next-block fee <b>${n.fee} sat/vB</b>`);
   if (n.hash) items.push(`Bitcoin hashrate <b>${(n.hash / 1e18).toFixed(0)} EH/s</b>`);
   if (n.adj !== null && n.adj !== undefined && n.rem) items.push(`Difficulty <b>${n.adj > 0 ? '+' : ''}${n.adj.toFixed(2)}%</b> in ${num(n.rem)} blocks`);
   if (n.mempool) items.push(`Mempool <b>${num(n.mempool)}</b> transactions`);
-  if (S.board) items.push(`M2B round <b>${num(S.board.h)}</b> · ${num(S.board.proofs)} proofs · ${num(S.board.miners)} miners`);
-  if (S.board) items.push(`M2B difficulty <b>${S.board.d}</b> zero bits`);
-  if (S.cfg && S.cfg.totals) { items.push(`Sealed rounds <b>${num(S.cfg.totals.rounds)}</b>`); items.push(`Paid out <b>${num(S.cfg.totals.sats)}</b> sats`); }
-  if (miner.running) items.push(`This browser <b>${rateFmt(miner.rate())}H/s</b>`);
-  const html = items.map(i => `<span>${i}</span>`).join('');
-  $('#tape').innerHTML = html + html;
+  const el = $('#netrow'); if (el) el.innerHTML = items.map(i => `<span>${i}</span>`).join('');
 }
 
 // ---------------------------------------------------------------- config (difficulty, keeper, minimum)
@@ -101,7 +104,8 @@ async function loadCfg() {
 
 // ---------------------------------------------------------------- the miner and the rig
 const miner = new Miner({ rpcUrl: 'https://api.testnet.solana.com', difficulty: F.DIFFICULTY });
-const gen = $('#gen'), btcIn = $('#btc'), msg = $('#rigMsg');
+const go = $('#go'), btcIn = $('#btc'), msg = $('#rigMsg');
+const setGo = on => { go.classList.toggle('on', on); go.querySelector('.go-t').textContent = on ? 'Stop mining' : 'Start mining'; };
 function say(text, kind = '') { msg.textContent = text; msg.className = 'rig-msg ' + kind; }
 function checkAddr(show = true) {
   const raw = btcIn.value.trim(), n = F.btcAddress(raw), k = $('#addrKind');
@@ -113,20 +117,20 @@ function checkAddr(show = true) {
 if (miner.payout && F.btcAddress(miner.payout)) { btcIn.value = miner.payout; checkAddr(); S.me = miner.payout; }
 btcIn.addEventListener('input', () => { const n = checkAddr(false); if (n) { miner.setPayout(n); S.me = n; markMe(); } });
 btcIn.addEventListener('blur', () => checkAddr(true));
-$('#rigform').addEventListener('submit', e => e.preventDefault());
-gen.addEventListener('change', async () => {
-  if (gen.checked) {
+$('#rigform').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!miner.running) {
     const n = checkAddr(true);
-    if (!n) { gen.checked = false; say('Paste a Bitcoin address first: bc1…, 1… or 3….', 'warn'); btcIn.focus(); return; }
-    if (!window.nacl) { gen.checked = false; say('The page is still loading. Try again in a second.', 'warn'); return; }
+    if (!n) { say('Paste a Bitcoin address first: bc1…, 1… or 3….', 'warn'); btcIn.focus(); return; }
+    if (!window.nacl) { say('The page is still loading. Try again in a second.', 'warn'); return; }
     btcIn.value = n; miner.setPayout(n); S.me = n; btcIn.disabled = true; markMe();
     if (S.round) miner.setRound(S.round);
     if (S.d) miner.setDifficulty(S.d);
-    $('.gen').classList.add('busy'); say('Starting…');
-    try { await miner.start(); } catch (e) { say(readableError(e), 'warn'); }
-    if (!miner.running) { gen.checked = false; btcIn.disabled = false; $('.gen').classList.remove('busy'); }
+    setGo(true); say('Starting…');
+    try { await miner.start(); } catch (err) { say(readableError(err), 'warn'); }
+    if (!miner.running) { setGo(false); btcIn.disabled = false; }
   } else {
-    miner.stop(); btcIn.disabled = false; $('.gen').classList.remove('busy'); $('#funds').hidden = true;
+    miner.stop(); btcIn.disabled = false; setGo(false); $('#funds').hidden = true;
     say(S.mine.proofs ? `Stopped. ${num(S.mine.proofs)} proofs from this browser so far.` : 'Stopped.');
   }
 });
@@ -134,7 +138,7 @@ miner.addEventListener('state', e => {
   const s = e.detail;
   if (s === 'funding') say('Checking this browser’s testnet key for fee SOL…');
   if (s === 'mining') { $('#funds').hidden = true; say(`Mining with ${miner.threads} thread${miner.threads > 1 ? 's' : ''} at difficulty ${miner.D}.`, 'ok'); }
-  if (s === 'idle') { gen.checked = false; btcIn.disabled = false; $('.gen').classList.remove('busy'); }
+  if (s === 'idle') { setGo(false); btcIn.disabled = false; }
 });
 miner.addEventListener('needfunds', e => { $('#funds').hidden = false; $('#tkey').textContent = e.detail.address; say('Waiting for testnet SOL. The faucet button is below.', 'warn'); });
 $('#copyKey').addEventListener('click', () => copy($('#tkey').textContent, 'Testnet key copied'));
@@ -154,7 +158,7 @@ miner.addEventListener('proof', e => {
   if (p.state === 'signed') {
     S.mine.proofs += 1; S.mine.best = Math.max(S.mine.best, p.z);
     if (p.round === S.round) S.mine.roundPoints += p.points;
-    $('#myProofs').textContent = num(S.mine.proofs); $('#myBest').textContent = S.mine.best; $('#myPoints').textContent = num(S.mine.roundPoints);
+    count($('#myProofs'), S.mine.proofs); $('#myBest').textContent = S.mine.best; count($('#myPoints'), S.mine.roundPoints);
     scene.proof(true);
     proofCards.unshift(p); proofCards.splice(8);
   }
@@ -232,7 +236,7 @@ async function loadBoard() {
     if (b.h !== S.round) return;
     const before = S.board && S.board.h === b.h ? S.board.proofs : 0;
     S.board = b;
-    $('#bProofs').textContent = num(b.proofs); $('#bMiners').textContent = num(b.miners); $('#bPoints').textContent = num(b.points); $('#bD').textContent = b.d;
+    count($('#bProofs'), b.proofs); count($('#bMiners'), b.miners); count($('#bPoints'), b.points); $('#bD').textContent = b.d;
     if (S.d !== b.d) { S.d = b.d; miner.setDifficulty(b.d); }
     $('#matrixEmpty').hidden = b.proofs > 0;
     const built = buildDots(b); const prevLen = dots.length; dots = built.list.slice(0, 1600);
@@ -375,6 +379,7 @@ function setArc(id, f) { $(id).style.strokeDashoffset = String(326.7 * (1 - Math
 function renderClocks() {
   if (!S.tip) return;
   const h = S.tip.height, since = Date.now() / 1000 - S.tip.t;
+  $('#tlNow').textContent = num(h); $('#tlLeft').textContent = num((Math.floor(h / 210000) + 1) * 210000 - h);
   $('#cBlock').textContent = ago(S.tip.t); setArc('#cBlockArc', since / 600);
   $('#cBlockTxt').innerHTML = `Block <b>${num(h)}</b> was found ${ago(S.tip.t)} ago. Bitcoin aims for one every ten minutes; the next closes M2B round <b>${num(h)}</b>.`;
   const ep = h % 2016, left = 2016 - ep, n = S.net;
@@ -431,6 +436,43 @@ renderAI();
   setInterval(() => { nodes.forEach((n, k) => n.classList.toggle('hot', k === i)); i = (i + 1) % nodes.length; }, 1100);
 })();
 
+// ---------------------------------------------------------------- smooth scroll, word-by-word headings, staggered lists, parallax
+let lenis = null;
+if (!reduced && matchMedia('(pointer: fine)').matches) {
+  import('./vendor/lenis.mjs').then(({ default: Lenis }) => {
+    lenis = new Lenis({ autoRaf: true, lerp: 0.09, smoothWheel: true });
+    lenis.on('scroll', () => { spy(); parallax(); });
+  }).catch(() => {});
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]'); if (!a) return;
+  const el = document.querySelector(a.getAttribute('href')); if (!el) return;
+  e.preventDefault(); history.replaceState(null, '', a.getAttribute('href'));
+  if (lenis) lenis.scrollTo(el, { offset: el.id === 'mine' ? -200 : -64, duration: 1.3 }); else el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+});
+document.querySelectorAll('.sec h2').forEach(h => {
+  const walk = node => [...node.childNodes].forEach(n => {
+    if (n.nodeType === 3) { const parts = n.textContent.split(/(\s+)/); const frag = document.createDocumentFragment(); parts.forEach(p => { if (!p) return; if (/^\s+$/.test(p)) frag.appendChild(document.createTextNode(p)); else { const w = document.createElement('span'); w.className = 'w'; const i = document.createElement('span'); i.textContent = p; w.appendChild(i); frag.appendChild(w); } }); n.replaceWith(frag); }
+    else if (n.nodeType === 1 && !n.classList.contains('w')) walk(n);
+  });
+  walk(h);
+  h.querySelectorAll('.w>span').forEach((s, i) => { s.style.transitionDelay = `${i * 0.05}s`; });
+});
+document.querySelectorAll('.notes li, .tl li, .gloss div, .flow .fnode, .clocks .dial').forEach(el => {
+  const i = [...el.parentElement.children].indexOf(el); el.classList.add('rv'); el.style.setProperty('--d', `${Math.min(i, 10) * 0.06}s`);
+});
+const hio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); e.target.querySelector('h2') && e.target.querySelector('h2').classList.add('vis'); hio.unobserve(e.target); } }), { threshold: 0.3 });
+document.querySelectorAll('.sec .sh').forEach(el => hio.observe(el));
+const copyEl = $('.scene-copy'), sceneCv = $('#chaincv');
+function parallax() {
+  if (reduced) return;
+  const y = scrollY, h = innerHeight;
+  if (y > h * 1.2) return;
+  copyEl.style.transform = `translateY(${y * 0.12}px)`; copyEl.style.opacity = String(Math.max(0, 1 - y / (h * 0.9)));
+  sceneCv.style.transform = `translateY(${y * 0.3}px)`;
+}
+addEventListener('scroll', parallax, { passive: true });
+
 // ---------------------------------------------------------------- reveal and scroll-spy
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } }), { threshold: 0.12 });
 document.querySelectorAll('.rv').forEach(el => io.observe(el));
@@ -440,6 +482,7 @@ function spy() {
   for (const s of secs) if (s && s.getBoundingClientRect().top < innerHeight * 0.35) cur = s;
   links.forEach((a, i) => a.classList.toggle('on', secs[i] === cur));
   document.querySelectorAll('.rv:not(.vis)').forEach(el => { if (el.getBoundingClientRect().top < innerHeight) el.classList.add('vis'); });
+  document.querySelectorAll('.sec .sh:not(.vis)').forEach(el => { if (el.getBoundingClientRect().top < innerHeight * 0.9) { el.classList.add('vis'); const h = el.querySelector('h2'); if (h) h.classList.add('vis'); } });
 }
 addEventListener('scroll', spy, { passive: true }); addEventListener('hashchange', spy);
 
