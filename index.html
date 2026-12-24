@@ -39,7 +39,6 @@
 <section id="mine" class="scene">
   <canvas id="chaincv" aria-hidden="true"></canvas>
   <div class="scene-copy">
-    <p class="tag rv"><span class="led"></span><span id="formingTxt">Waiting for Bitcoin</span></p>
     <h1 class="rv"><span>Mine in your browser.</span><span>Get paid in <em>Bitcoin.</em></span></h1>
     <p class="lede rv">Your laptop mines proofs on Solana's testnet, for free. When Bitcoin finds a block, the round closes and its pot is split by points. Your share is sent as real BTC to your Bitcoin address.</p>
     <form class="rigform rv" id="rigform" autocomplete="off">
@@ -286,8 +285,6 @@
       <details><summary>Who sends the payouts?</summary><p>Nobody taps send. The keeper is a wallet run by the code in this site's repo, on a three-minute clock. Every seal and every payout is a mainnet transaction with a memo, and the ledger with every balance is public, so a payout that should have happened and did not would show.</p></details>
       <details><summary>Which Bitcoin addresses work?</summary><p>Any Bitcoin mainnet address: bc1q… (segwit), bc1p… (taproot), 1… (legacy) and 3… (script). The page checks the address's checksum before it mines a single hash, so a typo cannot be mined to.</p></details>
       <details><summary>Can I mine from more than one device?</summary><p>Yes. Use the same Bitcoin address on every device; their points add up on the same line of the board, and the balance is paid to that one address.</p></details>
-      <details><summary>Why Solana testnet for the proofs?</summary><p>It is a real, public chain where a transaction costs nothing real, so every proof can be recorded and checked by anyone without paying fees. The money side, the seals and the payouts, lives on Solana mainnet and Bitcoin.</p></details>
-      <details><summary>Does mining slow my laptop?</summary><p>It uses the threads you give it and nothing else. Press Stop mining and it stops at once. Closing the tab stops it too.</p></details>
     </div>
   </div>
 </section>
