@@ -19,6 +19,7 @@ Bitcoin address through NEAR Intents (1Click), once a balance reaches the minimu
 | BTC payouts (NEAR Intents 1Click) | `api/_intents.js` |
 | Ledger (Vercel Blob, ETag-checked) | `api/_ledger.js` |
 | Raydium LaunchLab fee claim | `api/_raydium.js` |
+| Mine AI (three made-up old-school miners, Bitcoin questions only) | `api/ai.js` |
 
 ## Rules
 
@@ -43,6 +44,9 @@ Set by the operator only:
 | `M2B_CA` | The coin's mint, once it exists. |
 | `M2B_CLAIM` | `raydium` to claim LaunchLab creator fees (the keeper must be the coin's creator wallet). |
 | Blob store | Connect a Vercel Blob store to the project (Storage → Blob). It sets `BLOB_READ_WRITE_TOKEN`. |
+
+Mine AI uses the Vercel AI Gateway with the project's own OIDC identity (no key; the team needs AI Gateway
+credits). `AI_GATEWAY_API_KEY` overrides it, `M2B_AI_MODEL` picks the model (default `anthropic/claude-haiku-5.5`).
 
 Optional: `M2B_MIN_PAYOUT_SOL` (0.2), `M2B_RESERVE_SOL` (0.05), `M2B_START_HEIGHT` (first round to seal),
 `M2B_DIFFICULTY` (28), `MAINNET_RPC` / `HELIUS_API_KEY`, `TESTNET_RPC`, `M2B_X`, `ONECLICK_JWT`.

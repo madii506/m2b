@@ -30,7 +30,7 @@
 <header class="nav">
   <span></span>
   <nav aria-label="Sections">
-    <a href="#mine">Mine</a><a href="#rig">Rig</a><a href="#block">Block</a><a href="#chain">Chain</a><a href="#payouts">Payouts</a><a href="#verify">Verify</a><a href="#how">How</a><a href="#faq">FAQ</a><a href="/docs">Docs</a>
+    <a href="#mine">Mine</a><a href="#rig">Rig</a><a href="#block">Block</a><a href="#chain">Chain</a><a href="#clocks">Clocks</a><a href="#payouts">Payouts</a><a href="#ai">Mine AI</a><a href="#verify">Verify</a><a href="#faq">FAQ</a><a href="/docs">Docs</a>
   </nav>
   <span></span>
 </header>
@@ -115,6 +115,23 @@
   </div>
 </section>
 
+<section id="clocks" class="sec">
+  <div class="wrap">
+    <header class="sh"><span class="sh-k">Bitcoin's clocks</span><h2>Three clocks every <em>old</em> miner watches.</h2></header>
+    <div class="clocks">
+      <div class="dial rv"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="arc" id="cBlockArc" cx="60" cy="60" r="52"/></svg>
+        <div class="dial-n"><b id="cBlock">—</b><span>since the last block</span></div>
+        <h3>The next block</h3><p id="cBlockTxt">Bitcoin aims for one block every ten minutes. Each one closes an M2B round.</p></div>
+      <div class="dial rv"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="arc" id="cDiffArc" cx="60" cy="60" r="52"/></svg>
+        <div class="dial-n"><b id="cDiff">—</b><span>of this difficulty period</span></div>
+        <h3>The difficulty adjustment</h3><p id="cDiffTxt">Every 2,016 blocks Bitcoin retunes how hard a block is to find.</p></div>
+      <div class="dial rv"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="arc" id="cHalvArc" cx="60" cy="60" r="52"/></svg>
+        <div class="dial-n"><b id="cHalv">—</b><span>of this halving era</span></div>
+        <h3>The halving</h3><p id="cHalvTxt">Every 210,000 blocks the block subsidy halves.</p></div>
+    </div>
+  </div>
+</section>
+
 <section id="payouts" class="sec">
   <div class="wrap">
     <header class="sh"><span class="sh-k">Payouts</span><h2>Real BTC, to your own <em>address.</em></h2></header>
@@ -148,6 +165,34 @@
         <div class="paylist" id="payList"><p class="empty">No payouts yet. The first goes out when an address reaches the minimum.</p></div>
         <h3 class="minor">Most earned, all time</h3>
         <ol class="top" id="topList"><li class="empty">Nobody has earned yet.</li></ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="ai" class="sec">
+  <div class="wrap">
+    <header class="sh"><span class="sh-k">Mine AI</span><h2>Ask the <em>old</em> miners.</h2></header>
+    <p class="sub">Three made-up miners from Bitcoin's early eras, played by an AI. Ask them anything about Bitcoin. They are not real people, and nothing they say is financial advice.</p>
+    <div class="ai">
+      <div class="miners" role="tablist" aria-label="Pick a miner">
+        <button type="button" class="who on" data-who="gen" role="tab" aria-selected="true">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="12" width="24" height="24" rx="3"/><rect x="18" y="18" width="12" height="12" rx="1.5" class="f"/><path d="M17 12V7M24 12V7M31 12V7M17 41v-5M24 41v-5M31 41v-5M12 17H7M12 24H7M12 31H7M41 17h-5M41 24h-5M41 31h-5"/></svg>
+          <b>Gen</b><span>CPU miner · 2009</span></button>
+        <button type="button" class="who" data-who="kernel" role="tab" aria-selected="false">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="13" width="38" height="20" rx="3"/><circle cx="17" cy="23" r="6"/><circle cx="31" cy="23" r="6"/><path d="M9 33v5h8v-5M17 23l3-3M31 23l3-3"/></svg>
+          <b>Kernel</b><span>GPU farmer · 2011</span></button>
+        <button type="button" class="who" data-who="ace" role="tab" aria-selected="false">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="10" width="32" height="28" rx="3"/><path d="M14 10v28M20 10v28M26 10v28M32 10v28"/><rect x="18" y="19" width="12" height="10" rx="1.5" class="f"/></svg>
+          <b>Ace</b><span>ASIC era · 2013 on</span></button>
+      </div>
+      <div class="chat">
+        <div class="log" id="aiLog" aria-live="polite"></div>
+        <div class="sugg" id="aiSugg"></div>
+        <form class="ask" id="aiForm" autocomplete="off">
+          <input id="aiIn" maxlength="500" placeholder="Ask about Bitcoin" aria-label="Ask about Bitcoin">
+          <button class="btn" type="submit">Ask</button>
+        </form>
       </div>
     </div>
   </div>
