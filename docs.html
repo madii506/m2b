@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>M2B — docs</title>
+<meta name="description" content="How M2B works: the proof format, rounds on Bitcoin blocks, difficulty, the pot, the ledger and BTC payouts through NEAR Intents.">
+<meta name="theme-color" content="#0b0806">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/css/m2b.css">
+<link rel="stylesheet" href="/assets/css/docs.css">
+<script type="module" src="/assets/js/docs.js"></script>
+</head>
+<body>
+<header class="nav">
+  <span></span>
+  <nav aria-label="Sections"><a href="/#mine">Mine</a><a href="/#rig">Rig</a><a href="/#block">Block</a><a href="/#chain">Chain</a><a href="/#payouts">Payouts</a><a href="/#verify">Verify</a><a href="/#how">How</a><a href="/#faq">FAQ</a><a href="/docs" class="on">Docs</a></nav>
+  <span></span>
+</header>
+<main class="doc">
+  <aside class="toc" aria-label="On this page">
+    <p class="eyebrow">On this page</p>
+    <a href="#overview">Overview</a><a href="#proof">The proof</a><a href="#rounds">Rounds</a><a href="#difficulty">Difficulty and points</a><a href="#pot">The pot</a>
+    <a href="#ledger">The ledger</a><a href="#payouts">Payouts in BTC</a><a href="#keeper">The keeper</a><a href="#verify">Check it yourself</a><a href="#api">API</a><a href="#limits">What it is not</a>
+  </aside>
+  <article>
+    <p class="eyebrow">Docs</p>
+    <h1 class="dh">How M2B works</h1>
+    <p class="lead">Your browser mines SHA-256 proofs as free Solana testnet transactions. Rounds open and close on Bitcoin's real blocks. The coin's creator fees on Raydium are split by points and paid in native BTC to each miner's Bitcoin address through NEAR Intents.</p>
+
+    <section id="overview"><h2>01 / Overview</h2>
+      <table class="kv">
+        <tr><th>Mining</th><td>In the browser (Web Workers, WebAssembly SIMD). Nothing to install.</td></tr>
+        <tr><th>Where proofs go</th><td>Solana testnet. Each proof is one transaction costing 5,000 testnet lamports (free SOL from the faucet).</td></tr>
+        <tr><th>Round</th><td>One per Bitcoin block: round <i>h</i> runs from Bitcoin block <i>h</i> until block <i>h + 1</i>.</td></tr>
+        <tr><th>Pot</th><td>The coin's creator fees (SOL), claimed by the keeper.</td></tr>
+        <tr><th>Payout</th><td>Native BTC to your Bitcoin address, once your balance reaches <b class="minPayTxt">0.2</b> SOL.</td></tr>
+        <tr><th>Addresses</th><td>Bitcoin mainnet: bc1q… (segwit), bc1p… (taproot), 1… and 3…. Checked by checksum before anything is mined.</td></tr>
+      </table>
+    </section>
+
+    <section id="proof"><h2>02 / The proof</h2>
+      <p>A proof is one testnet transaction with two instructions: a 0-lamport transfer from the miner's testnet key to the M2B tag, so every RPC can list every proof, and a memo:</p>
+      <pre><code>m2b:1 &lt;round&gt; &lt;bitcoin address&gt; &lt;nonce, 16 hex&gt; &lt;zeros&gt; &lt;challenge&gt;</code></pre>
+      <p>The challenge is the transaction's own recent blockhash, so a proof cannot be computed before that blockhash existed, and it expires with it (about a minute). The hash is</p>
+      <pre><code>SHA-256( challenge 32 bytes ‖ SHA-256(bitcoin address) 32 bytes ‖ nonce 8 bytes )</code></pre>
+      <p><i>zeros</i> is the number of leading zero bits of that hash. The tag is <code class="tagT">—</code>.</p>
+    </section>
+
+    <section id="rounds"><h2>03 / Rounds</h2>
+      <p>A proof names the Bitcoin block it was mined after. It counts for that round when its testnet transaction landed between that block's timestamp and the next block's, with five minutes of slack before and two minutes after, because Bitcoin timestamps are set by Bitcoin miners and can be a little off. The page switches to the new round as soon as it sees the new block.</p>
+      <p>The keeper reads a round once the next Bitcoin block is two and a half minutes old, so every proof from its last seconds has landed.</p>
+    </section>
+
+    <section id="difficulty"><h2>04 / Difficulty and points</h2>
+      <p>A proof counts when its zeros reach the round's difficulty <i>D</i>, and scores <b>2<sup>zeros − D</sup></b> points, at most 256. Every seal fixes the next difficulty: up or down by up to 3 so the network makes about 200 proofs a minute (between 24 and 40). A round uses the newest seal that was on chain before its Bitcoin block, so the page, the API and the keeper agree from the round's first second.</p>
+    </section>
+
+    <section id="pot"><h2>05 / The pot</h2>
+      <p>When the keeper seals rounds it first claims the coin's creator fees on Raydium LaunchLab (the curve's fee vault, then the pool's creator fee after graduation). The pot is the keeper's SOL above a 0.05 SOL reserve, above everything already owed to miners and above the fees and lock accounts the run needs. It is split equally over the rounds being sealed that have proofs, then by points inside each round. A round with no proofs takes nothing.</p>
+    </section>
+
+    <section id="ledger"><h2>06 / The ledger</h2>
+      <p>Balances add up across rounds in one public JSON document (Vercel Blob), written with an ETag check so two keeper runs can never overwrite each other. Each sealed round is also stored with its full board and credits. Every number in them can be checked on chain: seals and payouts are mainnet memos signed by the keeper, and proofs are on testnet.</p>
+    </section>
+
+    <section id="payouts"><h2>07 / Payouts in BTC</h2>
+      <ol class="nums">
+        <li>An address reaches the minimum. The keeper asks NEAR Intents (1Click) for a quote: all of the balance in SOL, out as BTC to that address. The quote comes with a one-time Solana deposit address.</li>
+        <li>The payout is written to the ledger first, then the keeper sends the SOL to the deposit address in one transaction with a memo <code>m2b:pay id=… to=… lamports=…</code> and a lock account made just for that payout, so it can never be sent twice.</li>
+        <li>NEAR Intents swaps it and sends the BTC. The next keeper run records the Bitcoin transaction. If NEAR Intents refunds instead, the SOL comes back to the keeper, the balance is put back, and that address waits six hours before the next try.</li>
+      </ol>
+      <p>NEAR Intents and the Bitcoin network take their fees out of each swap; when checked on 24 December, a 0.2 SOL swap delivered about 7.7% less than its price. NEAR Intents does not send less than about 0.07 SOL to Bitcoin, which is why there is a minimum.</p>
+    </section>
+
+    <section id="keeper"><h2>08 / The keeper</h2>
+      <p>A wallet run by <code>api/_keeper.js</code> on Vercel Cron every three minutes. Nobody sends by hand. In order: close rounds, read and check proofs (every hash recomputed, a sample of each address's transactions re-read in full; an address with one bad proof gets nothing for that round), claim fees, seal, credit, resolve payouts in flight, send new payouts, and empty lock accounts older than two hours back into the wallet.</p>
+      <p>Its key is a secret only the operator sets. What it could do wrong, and where you would see it: skip a round (the round has no seal), credit the wrong amounts (the ledger would not match the board and pot in the seal memo), or not pay (a balance over the minimum with no payout in flight).</p>
+    </section>
+
+    <section id="verify"><h2>09 / Check it yourself</h2>
+      <ol class="nums">
+        <li>Open any proof on the testnet explorer, read its memo, and recompute the hash with the formula above.</li>
+        <li>Open a round's seal on Solscan: the memo holds the board's hash, the pot and the difficulty. The board is at <code>/api/m2b?a=board&amp;h=&lt;block&gt;</code>; hash its text (below) and compare.</li>
+        <li>Open a payout: the Solana transaction sends the SOL to the NEAR Intents deposit address, and the Bitcoin transaction pays the address.</li>
+      </ol>
+      <pre><code>m2b:board h=&lt;block&gt; btc=&lt;block hash&gt; t0=&lt;its timestamp&gt; t1=&lt;next block's timestamp&gt;
+&lt;address&gt; &lt;points&gt; &lt;proofs&gt;     one line per address, by points, then address</code></pre>
+    </section>
+
+    <section id="api"><h2>10 / API</h2>
+      <table class="api">
+        <tr><th>Endpoint</th><th>Returns</th><th></th></tr>
+        <tr><td><code>/api/m2b?a=cfg</code></td><td>Tags, the Bitcoin tip, this round and its difficulty, the payout minimum</td><td><button class="btn ghost try" data-u="/api/m2b?a=cfg">Try</button></td></tr>
+        <tr><td><code>/api/m2b?a=board&amp;h=N</code></td><td>One round's board, live or sealed</td><td><button class="btn ghost try" data-u="board">Try</button></td></tr>
+        <tr><td><code>/api/m2b?a=rounds</code></td><td>The newest sealed rounds</td><td><button class="btn ghost try" data-u="/api/m2b?a=rounds&amp;n=5">Try</button></td></tr>
+        <tr><td><code>/api/m2b?a=payouts</code></td><td>Payouts, and the ones in flight</td><td><button class="btn ghost try" data-u="/api/m2b?a=payouts&amp;n=5">Try</button></td></tr>
+        <tr><td><code>/api/m2b?a=addr&amp;btc=A</code></td><td>One address: balance, earned, paid, payouts</td><td></td></tr>
+        <tr><td><code>/api/m2b?a=proof&amp;sig=S</code></td><td>One proof, re-read from testnet and verified</td><td></td></tr>
+        <tr><td><code>/api/m2b?a=feed</code></td><td>The newest proofs</td><td><button class="btn ghost try" data-u="/api/m2b?a=feed">Try</button></td></tr>
+        <tr><td><code>/api/m2b?a=keeper</code></td><td>The keeper wallet: balance, owed to miners, reserve, what the next rounds can share</td><td><button class="btn ghost try" data-u="/api/m2b?a=keeper">Try</button></td></tr>
+        <tr><td><code>/api/m2b?a=top</code></td><td>The addresses that have earned the most</td><td><button class="btn ghost try" data-u="/api/m2b?a=top">Try</button></td></tr>
+      </table>
+      <pre class="out" id="out" hidden></pre>
+    </section>
+
+    <section id="limits"><h2>11 / What it is not</h2>
+      <p>It is not Bitcoin mining: the proofs never touch Bitcoin, and the BTC is bought with the coin's fees, not mined. Payouts depend on NEAR Intents and on the fees the coin makes. Testnet can reset its ledger; the mainnet seals and payouts stay. M2B is not affiliated with Bitcoin, Solana, Raydium or NEAR.</p>
+    </section>
+  </article>
+</main>
+</body>
+</html>

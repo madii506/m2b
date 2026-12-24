@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>M2B</title>
+<meta name="description" content="Mine in your browser. Every Bitcoin block closes a round, and the pot is paid in real BTC to your own Bitcoin address.">
+<meta name="theme-color" content="#0b0806">
+<meta property="og:title" content="M2B">
+<meta property="og:description" content="Mine in your browser. Get paid in Bitcoin.">
+<meta property="og:image" content="/assets/img/og.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="/assets/img/og.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/assets/fonts/disp-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/text-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/m2b.css">
+<script src="/assets/js/vendor/nacl-fast.min.js" defer></script>
+<script type="module" src="/assets/js/app.js"></script>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav">
+  <span></span>
+  <nav aria-label="Sections">
+    <a href="#mine">Mine</a><a href="#rig">Rig</a><a href="#block">Block</a><a href="#chain">Chain</a><a href="#payouts">Payouts</a><a href="#verify">Verify</a><a href="#how">How</a><a href="#faq">FAQ</a><a href="/docs">Docs</a>
+  </nav>
+  <span></span>
+</header>
+<div class="tape" aria-label="Live Bitcoin and M2B numbers"><div class="tape-in" id="tape"></div></div>
+
+<main>
+<section id="mine" class="scene">
+  <canvas id="chaincv" aria-hidden="true"></canvas>
+  <div class="scene-copy">
+    <p class="tag rv"><span class="led"></span><span id="formingTxt">Waiting for Bitcoin</span></p>
+    <h1 class="rv"><span>Mine in your browser.</span><span>Get paid in <em>Bitcoin.</em></span></h1>
+    <p class="lede rv">Your laptop mines proofs on Solana's testnet, for free. When Bitcoin finds a block, the round closes and its pot is split by points. Your share is sent as real BTC to your Bitcoin address.</p>
+    <form class="rigform rv" id="rigform" autocomplete="off">
+      <div class="addr">
+        <input id="btc" name="btc" spellcheck="false" autocapitalize="off" placeholder="Your Bitcoin address" aria-label="Your Bitcoin address">
+        <span class="addr-kind" id="addrKind" aria-live="polite"></span>
+      </div>
+      <label class="gen" for="gen">
+        <input type="checkbox" id="gen">
+        <span class="box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.4 4.4L19 7.3"/></svg></span>
+        <span class="gen-t">Generate coins</span>
+      </label>
+    </form>
+    <p class="rig-msg" id="rigMsg" aria-live="polite"></p>
+    <div class="funds" id="funds" hidden>
+      <p>This browser's testnet key needs a little testnet SOL for fees. The faucet is free:</p>
+      <div class="funds-row"><code id="tkey"></code><button type="button" class="btn ghost" id="copyKey">Copy</button><a class="btn" href="https://faucet.solana.com/" target="_blank" rel="noopener">Open the faucet</a></div>
+      <p class="dim">Pick <b>Testnet</b> there. Mining starts by itself when the SOL arrives.</p>
+    </div>
+  </div>
+  <a class="scroll-cue" href="#rig" aria-label="Scroll to your rig"><span></span></a>
+</section>
+
+<section id="rig" class="sec">
+  <div class="wrap">
+    <header class="sh"><span class="sh-k">Your rig</span><h2>Every hash, counted <em>here.</em></h2></header>
+    <div class="rig">
+      <div class="rig-gauge">
+        <canvas id="spark" aria-hidden="true"></canvas>
+        <div class="gauge-n"><b id="rate">0</b><span>hashes a second</span></div>
+      </div>
+      <div class="rig-cells">
+        <div class="cell"><span>Proofs from this browser</span><b id="myProofs">0</b></div>
+        <div class="cell"><span>Points this round</span><b id="myPoints">0</b></div>
+        <div class="cell"><span>Your share of this round</span><b id="myShare">—</b></div>
+        <div class="cell"><span>Best zeros</span><b id="myBest">—</b></div>
+      </div>
+      <div class="rig-ctl">
+        <div class="ctl"><span>Threads</span><div class="step"><button type="button" id="thMinus" aria-label="Fewer threads">−</button><b id="threads">1</b><button type="button" id="thPlus" aria-label="More threads">+</button></div></div>
+        <div class="ctl" id="gpuRow" hidden><span>GPU</span><label class="sw"><input type="checkbox" id="gpu"><i></i></label></div>
+        <div class="ctl"><span>Engine</span><b class="mono" id="engine">—</b></div>
+      </div>
+      <ol class="proofs" id="proofList" aria-live="polite"></ol>
+    </div>
+  </div>
+</section>
+
+<section id="block" class="sec">
+  <div class="wrap">
+    <header class="sh"><span class="sh-k">The round</span><h2>Block <span id="bH">—</span>, filling up.</h2></header>
+    <p class="sub" id="bMeta">Each dot is a proof. The round closes when Bitcoin finds this block.</p>
+    <div class="blockview">
+      <div class="matrix-wrap"><canvas id="matrix" aria-label="Proofs in this round, one dot each"></canvas><p class="matrix-empty" id="matrixEmpty">No proofs yet. Tick <b>Generate coins</b> to be the first.</p></div>
+      <div class="block-side">
+        <div class="bstats">
+          <div><b id="bProofs">—</b><span>proofs</span></div>
+          <div><b id="bMiners">—</b><span>miners</span></div>
+          <div><b id="bPoints">—</b><span>points</span></div>
+          <div><b id="bD">—</b><span>difficulty</span></div>
+        </div>
+        <ol class="leaders" id="leaders"></ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="chain" class="sec">
+  <div class="wrap">
+    <header class="sh"><span class="sh-k">The chain</span><h2>One round for every <em>Bitcoin</em> block.</h2></header>
+    <p class="sub">Left, the real Bitcoin block, read live from mempool.space. Right, the M2B round mined after it, as sealed on Solana mainnet.</p>
+    <div class="spine" id="spine"></div>
+  </div>
+</section>
+
+<section id="payouts" class="sec">
+  <div class="wrap">
+    <header class="sh"><span class="sh-k">Payouts</span><h2>Real BTC, to your own <em>address.</em></h2></header>
+    <div class="treasury" id="treasury">
+      <div><span>Keeper wallet</span><b id="tBal">—</b><a id="tLink" class="mono" target="_blank" rel="noopener"></a></div>
+      <div><span>Owed to miners</span><b id="tOwed">—</b><i id="tAddrs"></i></div>
+      <div><span>Kept for fees</span><b id="tRes">—</b><i>the reserve</i></div>
+      <div><span>For the next rounds</span><b id="tAvail">—</b><i id="tUpd"></i></div>
+    </div>
+    <div class="route" aria-hidden="true">
+      <svg viewBox="0 0 900 120" preserveAspectRatio="none"><path id="routePath" d="M90 60 C 250 8, 330 112, 450 60 S 650 8, 810 60"/></svg>
+      <div class="node n1"><i>SOL</i><b>Keeper</b><span>Solana mainnet</span></div>
+      <div class="node n2"><i>⇄</i><b>NEAR Intents</b><span>the swap</span></div>
+      <div class="node n3"><i>₿</i><b>Your address</b><span>Bitcoin</span></div>
+    </div>
+    <div class="pay-grid">
+      <form class="look" id="look" autocomplete="off">
+        <p class="sub">An address is paid all of its balance once it reaches <b id="minPay">0.2</b> SOL.</p>
+        <div class="look-row"><input id="lookIn" spellcheck="false" autocapitalize="off" placeholder="Check a Bitcoin address" aria-label="Check a Bitcoin address"><button class="btn" type="submit">Check</button></div>
+        <div class="ring-wrap" id="lookOut" hidden>
+          <div class="ring-box"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle id="ringArc" cx="60" cy="60" r="52"/></svg>
+          <div class="ring-n"><b id="lPct">0%</b><span>to the next payout</span></div></div>
+          <dl class="ring-dl">
+            <div><dt>Balance</dt><dd id="lBal">—</dd></div><div><dt>Earned</dt><dd id="lEarned">—</dd></div>
+            <div><dt>Paid</dt><dd id="lSats">—</dd></div><div><dt>This round</dt><dd id="lLive">—</dd></div>
+          </dl>
+          <p class="sub" id="lNote"></p>
+        </div>
+      </form>
+      <div>
+        <div class="paylist" id="payList"><p class="empty">No payouts yet. The first goes out when an address reaches the minimum.</p></div>
+        <h3 class="minor">Most earned, all time</h3>
+        <ol class="top" id="topList"><li class="empty">Nobody has earned yet.</li></ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="verify" class="sec">
+  <div class="wrap">
+    <header class="sh"><span class="sh-k">Verify</span><h2>Check any proof, in <em>your</em> browser.</h2></header>
+    <form class="vform" id="vform" autocomplete="off">
+      <input id="vsig" spellcheck="false" placeholder="A testnet proof signature" aria-label="A testnet proof signature">
+      <button class="btn" type="submit">Check</button>
+      <button class="btn ghost" type="button" id="vNewest">Use the newest proof</button>
+    </form>
+    <div class="vout" id="vout" hidden>
+      <div class="vrow"><span>Memo</span><code id="vMemo"></code></div>
+      <div class="vrow"><span>Hash, in this browser</span><code id="vHash"></code></div>
+      <div class="bits" id="vBits" aria-hidden="true"></div>
+      <div class="vchecks" id="vChecks"></div>
+      <button class="btn ghost" type="button" id="vFlip">Change one bit of the nonce</button>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="sec">
+  <div class="wrap">
+    <header class="sh"><span class="sh-k">How it works</span><h2>From your laptop to a <em>Bitcoin</em> address.</h2></header>
+    <div class="flow" id="flow">
+      <svg class="flow-line" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path d="M20 20 H980"/></svg>
+      <div class="fnode rv"><i>1</i><b>Your browser</b><p>Hashes SHA-256 with your threads. A testnet key is made here.</p></div>
+      <div class="fnode rv"><i>2</i><b>Solana testnet</b><p>Each proof is a free transaction naming your address and the Bitcoin block.</p></div>
+      <div class="fnode rv"><i>3</i><b>Bitcoin</b><p>Finds the next block, about every ten minutes. The round closes.</p></div>
+      <div class="fnode rv"><i>4</i><b>The keeper</b><p>Claims the coin's fees, seals the round on Solana mainnet, credits each address by points.</p></div>
+      <div class="fnode rv"><i>5</i><b>NEAR Intents</b><p>At the minimum, swaps the whole balance from SOL to native BTC.</p></div>
+      <div class="fnode rv"><i>6</i><b>Your address</b><p>Receives the BTC. Both transactions are listed with the payout.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="sec">
+  <div class="wrap">
+    <header class="sh"><span class="sh-k">FAQ</span><h2>The obvious questions.</h2></header>
+    <div class="faq">
+      <details><summary>Is this Bitcoin mining?</summary><p>No. Your browser computes SHA-256, the same hash Bitcoin uses, but the proofs go to Solana's testnet, not to Bitcoin. The rounds follow Bitcoin's real blocks, and the pot is paid in real BTC. M2B is not affiliated with Bitcoin, Solana, Raydium or NEAR.</p></details>
+      <details><summary>Where does the BTC come from?</summary><p>From the coin's creator fees on Raydium. The keeper claims them, keeps a small reserve for fees, and splits the rest over the rounds it seals. A round with no proofs takes nothing; its share waits for the next one.</p></details>
+      <details><summary>What does a payout cost?</summary><p>NEAR Intents and the Bitcoin network take their fees out of each swap. When we checked on 24 December, 0.2 SOL bought about 7.7% less BTC than its price; bigger balances lose less. The quote is shown with every payout.</p></details>
+      <details><summary>Why is there a minimum?</summary><p>NEAR Intents does not send less than about 0.07 SOL to Bitcoin, and its fixed fee eats small payouts. Balances wait until they reach the minimum, then go out whole.</p></details>
+      <details><summary>Who sends the payouts?</summary><p>Nobody taps send. The keeper is a wallet run by the code in this site's repo, on a three-minute clock. Every seal and every payout is a mainnet transaction with a memo, and the ledger with every balance is public, so a payout that should have happened and did not would show.</p></details>
+      <details><summary>Does mining slow my laptop?</summary><p>It uses the threads you give it and nothing else. Untick Generate coins and it stops at once. Closing the tab stops it too.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

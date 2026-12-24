@@ -1,0 +1,21 @@
+{
+  "cleanUrls": true,
+  "functions": {
+    "api/m2b.js": { "maxDuration": 60 },
+    "api/keeper.js": { "maxDuration": 170 }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.testnet.solana.com wss://api.testnet.solana.com https://mempool.space https://blockstream.info; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+      ]
+    },
+    { "source": "/assets/fonts/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/assets/(css|js|img)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300, s-maxage=600" }] }
+  ],
+  "crons": [{ "path": "/api/keeper", "schedule": "*/3 * * * *" }]
+}
