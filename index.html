@@ -30,11 +30,10 @@
 <header class="nav">
   <span></span>
   <nav aria-label="Sections">
-    <a href="#mine">Mine</a><a href="#rig">Rig</a><a href="#block">Block</a><a href="#chain">Chain</a><a href="#clocks">Clocks</a><a href="#payouts">Payouts</a><a href="#ai">Mine AI</a><a href="#verify">Verify</a><a href="#faq">FAQ</a><a href="/docs">Docs</a>
+    <a href="#mine">Mine</a><a href="#rig">Rig</a><a href="#block">Block</a><a href="#chain">Chain</a><a href="#payouts">Payouts</a><a href="#ai">Mine AI</a><a href="#verify">Verify</a><a href="#history">History</a><a href="#faq">FAQ</a><a href="/docs">Docs</a>
   </nav>
   <span></span>
 </header>
-<div class="tape" aria-label="Live Bitcoin and M2B numbers"><div class="tape-in" id="tape"></div></div>
 
 <main>
 <section id="mine" class="scene">
@@ -47,12 +46,8 @@
       <div class="addr">
         <input id="btc" name="btc" spellcheck="false" autocapitalize="off" placeholder="Your Bitcoin address" aria-label="Your Bitcoin address">
         <span class="addr-kind" id="addrKind" aria-live="polite"></span>
+        <button type="submit" class="go" id="go"><span class="go-dot" aria-hidden="true"></span><span class="go-t">Start mining</span></button>
       </div>
-      <label class="gen" for="gen">
-        <input type="checkbox" id="gen">
-        <span class="box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.4 4.4L19 7.3"/></svg></span>
-        <span class="gen-t">Generate coins</span>
-      </label>
     </form>
     <p class="rig-msg" id="rigMsg" aria-live="polite"></p>
     <div class="funds" id="funds" hidden>
@@ -67,6 +62,8 @@
 <section id="rig" class="sec">
   <div class="wrap">
     <header class="sh"><span class="sh-k">Your rig</span><h2>Every hash, counted <em>here.</em></h2></header>
+    <p class="lead2 rv">This is the machine you are mining on. Your browser runs SHA-256 on as many threads as you give it, with WebAssembly SIMD, and on your graphics card too if it supports WebGPU. When a hash starts with enough zero bits it becomes a proof: a small Solana testnet transaction carrying your Bitcoin address, signed by a key that was made in this browser and never leaves it.</p>
+    <ul class="notes rv"><li><b>Free to run.</b> Each proof costs 5,000 testnet lamports, paid from the free testnet faucet.</li><li><b>Checked twice.</b> Every hash is re-checked before it is signed, and again by the keeper before it counts.</li><li><b>Yours to stop.</b> Press Stop mining, or close the tab, and it stops at once.</li></ul>
     <div class="rig">
       <div class="rig-gauge">
         <canvas id="spark" aria-hidden="true"></canvas>
@@ -91,9 +88,10 @@
 <section id="block" class="sec">
   <div class="wrap">
     <header class="sh"><span class="sh-k">The round</span><h2>Block <span id="bH">—</span>, filling up.</h2></header>
+    <p class="lead2 rv">Every dot is one proof that landed in this round, coloured by the address that mined it; yours glows orange. A round has no fixed length: it ends the moment Bitcoin finds its next block, usually around ten minutes, sometimes one, sometimes forty. Your share of the round's pot is your points divided by everyone's.</p>
     <p class="sub" id="bMeta">Each dot is a proof. The round closes when Bitcoin finds this block.</p>
     <div class="blockview">
-      <div class="matrix-wrap"><canvas id="matrix" aria-label="Proofs in this round, one dot each"></canvas><p class="matrix-empty" id="matrixEmpty">No proofs yet. Tick <b>Generate coins</b> to be the first.</p></div>
+      <div class="matrix-wrap"><canvas id="matrix" aria-label="Proofs in this round, one dot each"></canvas><p class="matrix-empty" id="matrixEmpty">No proofs yet. Press <b>Start mining</b> to be the first.</p></div>
       <div class="block-side">
         <div class="bstats">
           <div><b id="bProofs">—</b><span>proofs</span></div>
@@ -110,7 +108,7 @@
 <section id="chain" class="sec">
   <div class="wrap">
     <header class="sh"><span class="sh-k">The chain</span><h2>One round for every <em>Bitcoin</em> block.</h2></header>
-    <p class="sub">Left, the real Bitcoin block, read live from mempool.space. Right, the M2B round mined after it, as sealed on Solana mainnet.</p>
+    <p class="lead2 rv">Bitcoin has found a block about every ten minutes since 3 January 2009, and M2B runs on the same clock. Each round is mined after one real Bitcoin block and closes when the next one arrives. On the left is the Bitcoin block as mempool.space reports it: the pool that found it, its transactions and its reward. On the right is the M2B round mined after it, sealed on Solana mainnet with its board's hash, its pot and the next difficulty. Click a sealed round to open its board.</p>
     <div class="spine" id="spine"></div>
   </div>
 </section>
@@ -118,6 +116,8 @@
 <section id="clocks" class="sec">
   <div class="wrap">
     <header class="sh"><span class="sh-k">Bitcoin's clocks</span><h2>Three clocks every <em>old</em> miner watches.</h2></header>
+    <p class="lead2 rv">Bitcoin runs on three schedules that have not changed since 2009: a block about every ten minutes, a difficulty retune every 2,016 blocks, and a halving of the block subsidy every 210,000 blocks. Old miners planned their rigs around them. These dials read the live chain.</p>
+    <div class="netrow rv" id="netrow"></div>
     <div class="clocks">
       <div class="dial rv"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="arc" id="cBlockArc" cx="60" cy="60" r="52"/></svg>
         <div class="dial-n"><b id="cBlock">—</b><span>since the last block</span></div>
@@ -135,7 +135,8 @@
 <section id="payouts" class="sec">
   <div class="wrap">
     <header class="sh"><span class="sh-k">Payouts</span><h2>Real BTC, to your own <em>address.</em></h2></header>
-    <div class="treasury" id="treasury">
+    <p class="lead2 rv">M2B pays in native BTC, not a wrapped token on another chain. The keeper keeps every address's balance in a public ledger. When a balance reaches the minimum, it asks NEAR Intents for a swap quote, sends the SOL to the one-time deposit address that comes back, and NEAR Intents delivers the BTC to your address. Each payout lists both transactions, so you can follow it from Solana to Bitcoin.</p>
+    <div class="treasury rv" id="treasury">
       <div><span>Keeper wallet</span><b id="tBal">—</b><a id="tLink" class="mono" target="_blank" rel="noopener"></a></div>
       <div><span>Owed to miners</span><b id="tOwed">—</b><i id="tAddrs"></i></div>
       <div><span>Kept for fees</span><b id="tRes">—</b><i>the reserve</i></div>
@@ -173,7 +174,8 @@
 <section id="ai" class="sec">
   <div class="wrap">
     <header class="sh"><span class="sh-k">Mine AI</span><h2>Ask the <em>old</em> miners.</h2></header>
-    <p class="sub">Three made-up miners from Bitcoin's early eras, played by an AI. Ask them anything about Bitcoin. They are not real people, and nothing they say is financial advice.</p>
+    <p class="lead2 rv">Three made-up miners from Bitcoin's early eras, played by an AI. Gen remembers the CPU days and the original client, Kernel the GPU rush and the first pools, and Ace the ASIC industry and the halvings. They know how Bitcoin works, its history and how M2B works, they read the live block height, and they answer in your language.</p>
+    <p class="sub">They are not real people, and nothing they say is financial advice.</p>
     <div class="ai">
       <div class="miners" role="tablist" aria-label="Pick a miner">
         <button type="button" class="who on" data-who="gen" role="tab" aria-selected="true">
@@ -201,6 +203,7 @@
 <section id="verify" class="sec">
   <div class="wrap">
     <header class="sh"><span class="sh-k">Verify</span><h2>Check any proof, in <em>your</em> browser.</h2></header>
+    <p class="lead2 rv">Do not trust the page; check it. Paste any proof's testnet signature, or take the newest one. The server re-reads the transaction from Solana testnet, and this browser recomputes the SHA-256 on its own. The two hashes must match, the zero bits must reach the round's difficulty, and the proof must have landed inside its round. Then change one bit of the nonce and watch a proof stop being one.</p>
     <form class="vform" id="vform" autocomplete="off">
       <input id="vsig" spellcheck="false" placeholder="A testnet proof signature" aria-label="A testnet proof signature">
       <button class="btn" type="submit">Check</button>
@@ -219,15 +222,56 @@
 <section id="how" class="sec">
   <div class="wrap">
     <header class="sh"><span class="sh-k">How it works</span><h2>From your laptop to a <em>Bitcoin</em> address.</h2></header>
+    <p class="lead2 rv">Six hops, every one of them public. Nothing in this chain is a promise on a web page: each step leaves a transaction you can open.</p>
     <div class="flow" id="flow">
       <svg class="flow-line" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path d="M20 20 H980"/></svg>
-      <div class="fnode rv"><i>1</i><b>Your browser</b><p>Hashes SHA-256 with your threads. A testnet key is made here.</p></div>
+      <div class="fnode rv"><i>1</i><b>Your browser</b><p>Paste a Bitcoin address and press Start mining. It hashes SHA-256 with your threads; a testnet key is made here.</p></div>
       <div class="fnode rv"><i>2</i><b>Solana testnet</b><p>Each proof is a free transaction naming your address and the Bitcoin block.</p></div>
       <div class="fnode rv"><i>3</i><b>Bitcoin</b><p>Finds the next block, about every ten minutes. The round closes.</p></div>
       <div class="fnode rv"><i>4</i><b>The keeper</b><p>Claims the coin's fees, seals the round on Solana mainnet, credits each address by points.</p></div>
       <div class="fnode rv"><i>5</i><b>NEAR Intents</b><p>At the minimum, swaps the whole balance from SOL to native BTC.</p></div>
       <div class="fnode rv"><i>6</i><b>Your address</b><p>Receives the BTC. Both transactions are listed with the payout.</p></div>
     </div>
+  </div>
+</section>
+
+<section id="history" class="sec">
+  <div class="wrap">
+    <header class="sh"><span class="sh-k">History</span><h2>From a beige desktop to <em>exahashes.</em></h2></header>
+    <p class="lead2 rv">Mining started on ordinary computers. Then graphics cards, then pools, then chips built for nothing but SHA-256. Every 210,000 blocks the reward halves. M2B brings the first chapter back: mining in a browser, paid in real BTC.</p>
+    <ol class="tl" id="timeline">
+      <li class="rv"><time>3 Jan 2009</time><b>Block 0</b><p>The genesis block. A block paid 50 BTC, and anyone could mine on a CPU by ticking "Generate coins" in the original client.</p></li>
+      <li class="rv"><time>22 May 2010</time><b>Two pizzas</b><p>10,000 BTC buys two pizzas, the best-known early purchase with bitcoin. Miners still found 50 BTC a block.</p></li>
+      <li class="rv"><time>2010</time><b>The GPU rush</b><p>Graphics cards hash many times faster than CPUs, and the difficulty starts to climb.</p></li>
+      <li class="rv"><time>Late 2010</time><b>The first pools</b><p>Small miners start sharing their work and splitting the rewards, so a block is no longer all or nothing.</p></li>
+      <li class="rv"><time>28 Nov 2012</time><b>First halving</b><p>Block 210,000. The subsidy drops from 50 to 25 BTC.</p></li>
+      <li class="rv"><time>2013</time><b>ASICs</b><p>The first chips made only to mine Bitcoin ship. Laptops and graphics cards fall behind for good.</p></li>
+      <li class="rv"><time>9 Jul 2016</time><b>Second halving</b><p>Block 420,000. From 25 to 12.5 BTC.</p></li>
+      <li class="rv"><time>11 May 2020</time><b>Third halving</b><p>Block 630,000. From 12.5 to 6.25 BTC.</p></li>
+      <li class="rv"><time>20 Apr 2024</time><b>Fourth halving</b><p>Block 840,000. From 6.25 to 3.125 BTC.</p></li>
+      <li class="rv now"><time>Now</time><b>Block <span id="tlNow">—</span></b><p>Your browser mines again, alongside the real chain, and the pot is paid in BTC. The next halving is at block 1,050,000, <span id="tlLeft">—</span> blocks away.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="words" class="sec">
+  <div class="wrap">
+    <header class="sh"><span class="sh-k">Words</span><h2>A miner's <em>vocabulary.</em></h2></header>
+    <p class="lead2 rv">The words on this page, one line each.</p>
+    <dl class="gloss">
+      <div class="rv"><dt>Hash</dt><dd>A 256-bit fingerprint of some bytes. SHA-256 makes one; change one bit of the input and the whole hash changes.</dd></div>
+      <div class="rv"><dt>Nonce</dt><dd>The number a miner keeps changing until the hash comes out right. In M2B it is 8 bytes at the end of the input.</dd></div>
+      <div class="rv"><dt>Zero bits</dt><dd>How many zeros a hash starts with, in binary. Each extra zero is twice as rare.</dd></div>
+      <div class="rv"><dt>Difficulty</dt><dd>The number of zero bits a proof needs. Bitcoin retunes its own every 2,016 blocks; M2B retunes every round.</dd></div>
+      <div class="rv"><dt>Proof</dt><dd>One hash that reached the difficulty, sent as a Solana testnet transaction with your Bitcoin address in its memo.</dd></div>
+      <div class="rv"><dt>Points</dt><dd>2<sup>zeros − difficulty</sup> per proof, at most 256. A rarer hash is worth more.</dd></div>
+      <div class="rv"><dt>Round</dt><dd>The proofs mined after one Bitcoin block, until Bitcoin finds the next.</dd></div>
+      <div class="rv"><dt>Seal</dt><dd>The keeper's mainnet memo that fixes a round: its board's hash, its pot and the next difficulty.</dd></div>
+      <div class="rv"><dt>Halving</dt><dd>Every 210,000 blocks Bitcoin's block subsidy halves. 50, 25, 12.5, 6.25, now 3.125 BTC.</dd></div>
+      <div class="rv"><dt>Sats</dt><dd>The smallest unit of bitcoin. 100,000,000 sats make 1 BTC.</dd></div>
+      <div class="rv"><dt>Keeper</dt><dd>The wallet that claims the fees, seals the rounds and sends the payouts, on a three-minute clock.</dd></div>
+      <div class="rv"><dt>NEAR Intents</dt><dd>The cross-chain swap that turns the keeper's SOL into native BTC at your address.</dd></div>
+    </dl>
   </div>
 </section>
 
@@ -240,7 +284,10 @@
       <details><summary>What does a payout cost?</summary><p>NEAR Intents and the Bitcoin network take their fees out of each swap. When we checked on 24 December, 0.2 SOL bought about 7.7% less BTC than its price; bigger balances lose less. The quote is shown with every payout.</p></details>
       <details><summary>Why is there a minimum?</summary><p>NEAR Intents does not send less than about 0.07 SOL to Bitcoin, and its fixed fee eats small payouts. Balances wait until they reach the minimum, then go out whole.</p></details>
       <details><summary>Who sends the payouts?</summary><p>Nobody taps send. The keeper is a wallet run by the code in this site's repo, on a three-minute clock. Every seal and every payout is a mainnet transaction with a memo, and the ledger with every balance is public, so a payout that should have happened and did not would show.</p></details>
-      <details><summary>Does mining slow my laptop?</summary><p>It uses the threads you give it and nothing else. Untick Generate coins and it stops at once. Closing the tab stops it too.</p></details>
+      <details><summary>Which Bitcoin addresses work?</summary><p>Any Bitcoin mainnet address: bc1q… (segwit), bc1p… (taproot), 1… (legacy) and 3… (script). The page checks the address's checksum before it mines a single hash, so a typo cannot be mined to.</p></details>
+      <details><summary>Can I mine from more than one device?</summary><p>Yes. Use the same Bitcoin address on every device; their points add up on the same line of the board, and the balance is paid to that one address.</p></details>
+      <details><summary>Why Solana testnet for the proofs?</summary><p>It is a real, public chain where a transaction costs nothing real, so every proof can be recorded and checked by anyone without paying fees. The money side, the seals and the payouts, lives on Solana mainnet and Bitcoin.</p></details>
+      <details><summary>Does mining slow my laptop?</summary><p>It uses the threads you give it and nothing else. Press Stop mining and it stops at once. Closing the tab stops it too.</p></details>
     </div>
   </div>
 </section>
