@@ -1,0 +1,18 @@
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const H = 'http://127.0.0.1:8996', OUT = '/tmp/claude-0/s/000115185238/scratchpad/m2b';
+const b = await chromium.launch({ args: ['--no-sandbox'] });
+const errs = [];
+const p = await (await b.newContext({ viewport: { width: 1400, height: 900 } })).newPage(); p.on('pageerror', e => errs.push(e.message));
+await p.goto(H + '/', { waitUntil: 'networkidle' }); await p.waitForTimeout(1800);
+await p.screenshot({ path: `${OUT}/z-hero.jpg`, quality: 80 });
+await p.goto(H + '/docs', { waitUntil: 'networkidle' }); await p.waitForTimeout(800);
+await p.click('.try[data-u^="/api/m2b?a=cfg"]'); await p.waitForTimeout(1200);
+const o = await p.evaluate(() => ({ title: document.title, out: document.querySelector('#out').textContent.slice(0, 90), tag: document.querySelector('.tagT').textContent }));
+await p.screenshot({ path: `${OUT}/z-docs.jpg`, quality: 80 });
+const n = await p.goto(H + '/nope'); console.log('404 status', n.status());
+const m = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage(); m.on('pageerror', e => errs.push(e.message));
+await m.goto(H + '/docs', { waitUntil: 'networkidle' });
+const ov = await m.evaluate(() => { const vw = document.documentElement.clientWidth; return [...document.querySelectorAll('body *')].filter(el => !el.closest('pre') && !el.closest('.nav nav') && !el.closest('table')).filter(el => { const r = el.getBoundingClientRect(); return r.width && r.right > vw + 1; }).map(el => el.tagName + '.' + el.className).slice(0, 6); });
+console.log(JSON.stringify(o), 'mobile docs overflow', JSON.stringify(ov), 'errors', errs);
+await b.close();
