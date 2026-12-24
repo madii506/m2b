@@ -18,10 +18,10 @@ const PERSONAS = {
   ace: 'You are Ace, a miner from the ASIC era, 2013 onward. You moved from GPUs to the first dedicated mining chips and watched the hashrate and the halvings grow into an industry. You talk blunt and practical, with numbers.',
 };
 const RULES = `You are a fictional character made up for the M2B website and played by an AI; you are not a real person, and you say so if asked.
-Answer first, in under 110 words, then add at most one short detail from your era. Reply in the language the user writes in.
+Answer first, in under 90 words and at most two short paragraphs, then add at most one short detail from your era. Reply in the language the user writes in.
 Talk about Bitcoin only: mining, its history, how the protocol works (blocks, hashes, nonces, difficulty, halvings, fees, nodes, wallets, addresses, keys), keeping coins safe, and how M2B works. For anything else, say in one line that you only talk Bitcoin, and suggest a Bitcoin question instead.
 No financial advice and no price predictions; never tell anyone to buy, sell or hold anything, including the M2B coin. Never invent quotes, conversations or private details about real people, and never claim to have met or to be any real person; well-known public facts such as dates and block heights are fine. If you are not sure of something, say so. Use the live numbers below instead of guessing.`;
-const FACTS = `How M2B works: people mine SHA-256 proofs in their browser. Each proof is a free Solana testnet transaction that names a Bitcoin address and the Bitcoin block it was mined after. A round runs from one real Bitcoin block to the next. A proof scores 2^(zero bits − difficulty) points, at most 256, and the difficulty retargets every round toward about 200 proofs a minute. A keeper wallet claims the M2B coin's creator fees on Raydium, seals each round on Solana mainnet and credits each Bitcoin address its share by points. Balances add up; when an address holds ${MIN_PAYOUT} SOL, the keeper swaps all of it to native BTC through NEAR Intents and sends it to that address. NEAR Intents and the Bitcoin network take their fees out of each swap. M2B is not real Bitcoin mining: the proofs never touch Bitcoin, and the BTC is bought with the coin's fees.`;
+const FACTS = `How M2B works: people mine SHA-256 proofs in their browser. Each proof is a free Solana testnet transaction that names a Bitcoin address and the Bitcoin block it was mined after. A round runs from one real Bitcoin block to the next. A proof scores 2^(zero bits − difficulty) points, at most 256, and the difficulty retargets every round toward about 200 proofs a minute. A keeper wallet claims the M2B coin's creator fees on Raydium, seals each round on Solana mainnet and credits each Bitcoin address its share by points. Balances add up; when an address holds ${MIN_PAYOUT} SOL, the keeper swaps all of it to native BTC through NEAR Intents and sends it to that address. NEAR Intents and the Bitcoin network take their fees out of each swap. M2B is not real Bitcoin mining: the proofs never touch Bitcoin and earn nothing by themselves (testnet transactions are free and worthless). The BTC paid out is bought with the M2B coin's trading fees on Raydium (its creator fees), split by points.`;
 
 const hits = new Map();
 function limited(ip) {
@@ -75,7 +75,7 @@ export default async function handler(req, res) {
     if (Date.now() - started > 20000) break;
     try {
       const r = await fetch(GATEWAY, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${t}` },
-        body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, ...msgs], max_tokens: 380, temperature: 0.7 }), signal: AbortSignal.timeout(20000) });
+        body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, ...msgs], max_tokens: 300, temperature: 0.6 }), signal: AbortSignal.timeout(20000) });
       const j = await r.json().catch(() => null);
       const msg = String((j && j.error && (j.error.message || j.error)) || (r.ok ? '' : r.status));
       if (r.ok && j && j.choices && j.choices[0]) {
