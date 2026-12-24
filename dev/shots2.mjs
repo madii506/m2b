@@ -12,14 +12,14 @@ const p = await ctx.newPage();
 p.on('pageerror', e => errors.push('1400 ' + e.message)); p.on('console', m => { if (m.type() === 'error') errors.push('1400 console ' + m.text()); });
 await p.goto(H + '/', { waitUntil: 'networkidle' }); await p.waitForTimeout(2500);
 await p.screenshot({ path: `${OUT}/a-hero.jpg`, quality: 82 });
-await p.fill('#btc', 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq'); await p.click('.gen');
+await p.fill('#btc', 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq'); await p.click('#go');
 await g('/dev/seed?n=40');
 await p.waitForTimeout(9000);
 await p.screenshot({ path: `${OUT}/b-hero-mining.jpg`, quality: 82 });
 const shot = async (id, name, extra = 0) => { await p.evaluate(([i, e]) => { const el = document.getElementById(i); window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 92 + e); }, [id, extra]); await p.waitForTimeout(1400); await p.screenshot({ path: `${OUT}/${name}.jpg`, quality: 82 }); };
 await shot('rig', 'c-rig'); await shot('block', 'd-block'); await shot('chain', 'e-chain');
 // a block, a seal and a payout
-await p.click('.gen');
+await p.click('#go');
 await g(`/dev/block?t=${Math.floor(Date.now() / 1000)}`);
 await g('/dev/keeper?ahead=200'); await p.waitForTimeout(400); await g('/dev/keeper?ahead=260');
 await p.waitForTimeout(16000);

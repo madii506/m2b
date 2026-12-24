@@ -18,7 +18,7 @@ await p.waitForTimeout(1500);
 await p.screenshot({ path: `${OUT}/d-hero.jpg`, quality: 80 });
 // mine
 await p.fill('#btc', 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq');
-await p.click('.gen');
+await p.click('#go');
 await p.waitForTimeout(9000);
 const live = await p.evaluate(() => ({ msg: document.querySelector('#rigMsg').textContent, rate: document.querySelector('#rate').textContent, proofs: document.querySelector('#myProofs').textContent, funds: !document.querySelector('#funds').hidden }));
 console.log('mining', JSON.stringify(live));

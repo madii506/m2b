@@ -7,12 +7,12 @@ const p = await (await b.newContext({ viewport: { width: 1400, height: 900 } }))
 const errors = []; p.on('pageerror', e => errors.push(e.message));
 await p.goto(H + '/', { waitUntil: 'networkidle' });
 await p.fill('#btc', 'bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0');
-await p.click('.gen');
+await p.click('#go');
 await p.waitForTimeout(6000);
 const g = async u => (await fetch(H + u)).json();
 await g('/dev/seed?n=10');                                        // other miners in the same round
 await p.waitForTimeout(3000);
-await p.click('.gen');                                            // stop
+await p.click('#go');                                            // stop
 await g(`/dev/block?t=${Math.floor(Date.now() / 1000)}`);         // Bitcoin finds the next block
 await p.waitForTimeout(16500);                                    // the page sees it (15 s poll)
 const roundAfter = await p.evaluate(() => document.querySelector('#tipH').textContent);
