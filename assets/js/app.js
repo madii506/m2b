@@ -74,7 +74,6 @@ async function refreshBlocks() {
 }
 function tickClock() {
   if (!S.tip) return;
-  $('#formingTxt').textContent = `Round ${num(S.tip.height)} · Bitcoin block ${num(S.tip.height + 1)} not found yet · ${ago(S.tip.t)}`;
   $('#bMeta').textContent = `Each dot is a proof mined after Bitcoin block ${num(S.tip.height)}, ${ago(S.tip.t)} ago. The round closes when Bitcoin finds block ${num(S.tip.height + 1)}.`;
 }
 
