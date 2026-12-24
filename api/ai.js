@@ -4,7 +4,11 @@
 import * as BTC from './_btc.js';
 
 const env = process.env;
-const MODEL = String(env.M2B_AI_MODEL || 'anthropic/claude-haiku-5.5').trim();
+// the first model the team's AI Gateway plan can use wins; the free tier does not include every model
+const MODELS = [...new Set([String(env.M2B_AI_MODEL || '').trim(), 'anthropic/claude-haiku-5.5', 'google/gemini-2.5-flash-lite', 'openai/gpt-4.1-nano', 'google/gemini-3.1-flash-lite',
+  'meta/llama-3.3-70b', 'mistral/mistral-5-nano', 'meta/llama-4-scout', 'amazon/nova-lite'].filter(Boolean))];
+let working = null;
+const NO_ACCESS = /free tier|do not have access|not available|not allowed|top-up|credit/i;
 const GATEWAY = String(env.M2B_AI_GATEWAY || 'https://ai-gateway.vercel.sh/v1/chat/completions').trim();
 const MIN_PAYOUT = Number(env.M2B_MIN_PAYOUT_SOL) || 0.2;
 
@@ -66,13 +70,24 @@ export default async function handler(req, res) {
   const t = await token(req);
   if (!t) return end(503, { error: 'Mine AI is not connected on this deployment.' });
   const system = `${PERSONAS[who]}\n\n${RULES}\n\nLive numbers (from the M2B site, just now): ${await liveText()}\n\n${FACTS}`;
-  try {
-    const r = await fetch(GATEWAY, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${t}` },
-      body: JSON.stringify({ model: MODEL, messages: [{ role: 'system', content: system }, ...msgs], max_tokens: 380, temperature: 0.7 }), signal: AbortSignal.timeout(28000) });
-    const j = await r.json().catch(() => null);
-    if (!r.ok || !j || !j.choices || !j.choices[0]) return end(502, { error: `The miners could not answer (${(j && j.error && (j.error.message || j.error)) || r.status}).` });
-    const reply = String(j.choices[0].message && j.choices[0].message.content || '').trim().slice(0, 1800);
-    return end(200, { who, reply: reply || '…', model: MODEL });
-  } catch (e) { return end(504, { error: 'The miners took too long to answer. Try again.' }); }
+  const started = Date.now(); let last = null;
+  for (const model of working ? [working, ...MODELS.filter(m => m !== working)] : MODELS) {
+    if (Date.now() - started > 20000) break;
+    try {
+      const r = await fetch(GATEWAY, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${t}` },
+        body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, ...msgs], max_tokens: 380, temperature: 0.7 }), signal: AbortSignal.timeout(20000) });
+      const j = await r.json().catch(() => null);
+      const msg = String((j && j.error && (j.error.message || j.error)) || (r.ok ? '' : r.status));
+      if (r.ok && j && j.choices && j.choices[0]) {
+        working = model;
+        const reply = String((j.choices[0].message && j.choices[0].message.content) || '').trim().slice(0, 1800);
+        return end(200, { who, reply: reply || '…', model });
+      }
+      last = msg;
+      if (!NO_ACCESS.test(msg) && r.status !== 403 && r.status !== 404) break;      // a real failure, not a plan limit: do not burn through the list
+    } catch (e) { last = e.name === 'TimeoutError' ? 'timed out' : e.message; break; }
+  }
+  if (last && NO_ACCESS.test(last)) return end(503, { error: 'Mine AI needs AI Gateway credit on the site’s Vercel team before the miners can talk.' });
+  return end(502, { error: `The miners could not answer (${String(last || 'no answer').slice(0, 160)}). Try again.` });
 }
 export const config = { maxDuration: 30 };
